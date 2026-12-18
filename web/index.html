@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadway service life planner</title>
-<meta name="claude:search" content="An engineering calculator for Interstate and National Highway System pavement sections that predicts when IRI, cracking, rutting or faulting push a section into FHWA Poor condition and when lane-line retroreflectivity drops below target, then finds the lowest-cost treatment and restriping schedule. Users enter one section or paste a CSV network to see ranked sections and percent of lane-miles Good and Poor against the Interstate 5% Poor minimum. Styled as a cobalt engineering datasheet. Also called a pavement management, TAMP or asset management tool.">
+<meta name="description" content="Predicts when Interstate and NHS pavement sections reach FHWA Poor condition and when lane-line retroreflectivity falls below target, then finds the least-cost treatment and restriping schedule.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -363,10 +363,8 @@ $('copy').addEventListener('click',async()=>{
  const t='id,system,lane_miles,rating_now,years_to_poor,driving_metric,years_to_marking_target,next_action,plan_pv_usd,savings_pct\n'+rows.map(r=>[r.id,r.sys,r.lm.toFixed(1),RN[r.now],r.yP.toFixed(1),r.drv,r.yR.toFixed(1),'"'+r.next+'"',Math.round(r.pv),r.sav.toFixed(1)].join(',')).join('\n');
  try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copied.'}catch(e){$('cmsg').textContent='Copy was blocked by the browser.'}
 });
-addEventListener('claude:export',e=>e.detail.setRows('#net',rows.map(r=>({Section:r.id,Now:RN[r.now],'Yr to Poor':yr(r.yP),'Driving metric':r.drv,'Yr to RL target':yr(r.yR),'Next action':r.next,'Plan spend (PV)':money(r.pv),'Saves vs reactive':r.sav.toFixed(0)+'%'}))));
 run();net();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
