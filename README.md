@@ -2,7 +2,9 @@
 
 **Predict when Interstate and NHS pavements reach FHWA Poor condition and when lane lines stop meeting a retroreflectivity target, then find the least-cost schedule of pavement treatments and restriping that keeps both in service.**
 
-The planner runs as a web page, a Windows program and an Android app. All three use the same single HTML file, so results match on every platform.
+**Use it now:** https://saifullahmahmud.github.io/roadway-service-life-planner/
+
+It runs in any modern browser on a computer or phone. Nothing to install.
 
 > Status: research prototype, v1.0.0. All deterioration rates and unit costs are uncalibrated defaults. Calibrate them with your agency's data before using results for programming decisions.
 
@@ -31,17 +33,7 @@ Agencies usually plan pavement work and restriping separately. This tool plans t
   - Checks Interstate Poor lane-miles against the 5% minimum.
   - Copies results as CSV.
 - **Editable treatment library** for asphalt and concrete: IRI window, maximum cracking, effect, and cost per lane-mile.
-- **Works offline.** No server, no account and no data leaves the device.
-
-## Get it
-
-| Platform | How |
-|---|---|
-| Web | Open `web/index.html` in any modern browser, or use the GitHub Pages site once it is enabled (see below). |
-| Windows | Download `RoadwayServiceLifePlanner.exe` from [Releases](../../releases). Run it; the planner opens in your browser. Keep the console window open while using it. |
-| Android | Download `RoadwayServiceLifePlanner.apk` from [Releases](../../releases) and install it. You may need to allow installs from your browser or file manager. Android 7.0 or later. |
-
-Windows SmartScreen may warn about the exe because it is not code-signed. Choose **More info**, then **Run anyway**.
+- **Runs in the browser.** No account, and no data leaves the device.
 
 ## Using it
 
@@ -107,47 +99,12 @@ Treatment costs and effects can be edited in the page. Deterioration and marking
 
 ```
 web/index.html          The whole app: HTML, CSS and JavaScript, no build step
-desktop/                Windows exe: a small Go program that serves web/index.html locally
-android/                Android app: a WebView that loads web/index.html from its assets
 data/                   Sample network CSV
 docs/METHOD.md          Model equations, assumptions and limits
-.github/workflows/      Builds the exe and apk, publishes Pages, attaches files to releases
+.github/workflows/      Publishes web/ to GitHub Pages on every push to main
 ```
 
-## Building from source
-
-### Windows exe
-
-Needs [Go](https://go.dev/dl/) 1.21 or later. In Windows CMD:
-
-```
-cd /d "C:\path\to\roadway-service-life-planner\desktop"
-build.bat
-```
-
-The exe is written to the `desktop` folder. On macOS or Linux, run `sh desktop/build.sh` to cross-build the same exe.
-
-### Android apk
-
-Needs JDK 17 and the Android SDK (Android Studio installs both). Open the `android` folder in Android Studio and choose **Build > Build App Bundle(s) / APK(s) > Build APK(s)**. From the command line, with Gradle 8.9 or later:
-
-```
-cd /d "C:\path\to\roadway-service-life-planner\android"
-gradle assembleRelease
-```
-
-The build copies `web/index.html` into the app first. Release builds are signed with the debug key so they can be sideloaded. To publish on Google Play, create a release keystore and add a `signingConfigs.release` block in `android/app/build.gradle`. Never commit the keystore.
-
-### Automatic builds on GitHub
-
-Every push to `main` builds both apps; download them from the **Actions** run. To publish a release with both files attached:
-
-```
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-To publish the web version, go to **Settings > Pages** and set **Source** to **GitHub Actions**. The next push to `main` deploys `web/` to `https://<your-username>.github.io/roadway-service-life-planner/`.
+To run it locally, open `web/index.html` in a browser. Every push to `main` updates the live site.
 
 ## Roadmap
 
