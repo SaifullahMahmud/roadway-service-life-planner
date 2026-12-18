@@ -60,7 +60,7 @@ m is the rate multiplier of the generation: 1.0 for the existing surface, and se
 | Preservation ("rolls back") | `A ← A − v · 0.6ⁿ`, where n is the number of preservation treatments since the last rehab (at most 3). |
 | Rehabilitation ("new surface") | Switches to a new generation at A = 0, with IRI₀ = v, C₀ = 0 and X₀ = 0.05 in (rut) or 0.02 in (fault). |
 
-Each treatment is allowed only when IRI is inside its window and cracking is at or below its limit. Treatments marked as covering the lines include a full restripe in the same contract.
+Preservation treatments must be at least two years apart. Each treatment is allowed only when IRI is inside its window and cracking is at or below its limit. Treatments marked as covering the lines include a full restripe in the same contract.
 
 ## 4. Pavement markings
 
@@ -82,7 +82,7 @@ The target used is `max(AV target, MUTCD value)`. The MUTCD value is 100 at 70 m
 
 ## 5. Optimization
 
-State: (generation g, effective age A on a 0.5-year grid from −10 to 40, preservation count n, R_L on a 10-unit grid).
+State: (generation g, effective age A on a 0.5-year grid from −10 to 40, preservation count n, years since the last preservation treatment, R_L on a 10-unit grid).
 
 Each year the program picks one pavement action (none or one eligible treatment) and, if that action does not cover the lines, whether to restripe. Then one year of deterioration is applied. A transition is infeasible if the section reaches the service limit or R_L falls below target at year end.
 
