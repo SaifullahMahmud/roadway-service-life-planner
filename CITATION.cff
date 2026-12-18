@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Roadway Service Life Planner"
+abstract: >-
+  An open tool that predicts when Interstate and NHS pavement sections reach
+  FHWA Poor condition and when longitudinal pavement markings fall below a
+  retroreflectivity target, then finds the least-cost joint schedule of
+  pavement treatments and restriping.
+authors:
+  - family-names: Mahmud
+    given-names: Saifullah
+version: 1.0.0
+date-released: 2026-12-18
+license: MIT
+keywords:
+  - pavement management
+  - pavement marking retroreflectivity
+  - automated vehicles
+  - transportation asset management
+  - dynamic programming

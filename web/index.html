@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadway service life planner</title>
+<meta name="claude:search" content="An engineering calculator for Interstate and National Highway System pavement sections that predicts when IRI, cracking, rutting or faulting push a section into FHWA Poor condition and when lane-line retroreflectivity drops below target, then finds the lowest-cost treatment and restriping schedule. Users enter one section or paste a CSV network to see ranked sections and percent of lane-miles Good and Poor against the Interstate 5% Poor minimum. Styled as a cobalt engineering datasheet. Also called a pavement management, TAMP or asset management tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf7);--mut:light-dark(#4a5263,#9aa5bf);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#cfd7ef,#26304f);--cob:#1240e0;--acc:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c2410c,#fb923c);--fair:light-dark(#b8c3e3,#3a4670)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#0b0d12;--mut:#4a5263;--zone:#eef2ff;--line:#cfd7ef;--acc:#1240e0;--warn:#c2410c;--fair:#b8c3e3}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+pre,.scroll{overflow-x:auto}
+input,select,textarea,button{font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+button{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--cob);background:var(--cob);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.strip{background:var(--cob);color:#fff}
+.strip .wrap{padding-block:22px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.strip h1{font-size:clamp(30px,5vw,46px)}
+.strip p{margin:0;max-width:64ch;opacity:.92;font-size:15px}
+</style>
+<header class="strip"><div class="wrap">
+<h1>Roadway service life planner</h1>
+<p>Interstate and NHS edition. Predicts when a section falls into FHWA Poor condition and when its lane lines stop meeting the retroreflectivity target, then finds the lowest-cost treatment and restriping schedule.</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding-block:24px}
+@media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border-radius:10px;padding:16px}
+.panel h2{font-size:20px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.full{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{border-top:3px solid var(--line);padding-top:8px}
+.kpi b{display:block;font:600 clamp(26px,3.4vw,36px)/1.05 "Space Grotesk",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.hot{border-color:var(--acc)}.kpi.hot b{color:var(--acc)}
+.kpi.bad{border-color:var(--warn)}.kpi.bad b{color:var(--warn)}
+.chart h3{font-size:16px;margin:12px 0 4px}
+svg{display:block;width:100%;height:200px}
+.note{font-size:13px;color:var(--mut)}
+.strip2{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 8px;align-items:center;font-size:13px}
+.cells{display:flex;gap:2px}.cells i{flex:1;height:22px;border-radius:2px}
+.g0{background:var(--acc)}.g1{background:var(--fair)}.g2{background:var(--warn)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+</style>
+<main class="wrap main">
+<form class="panel" id="seg" onsubmit="return false">
+<h2>Section</h2>
+<div class="grid2">
+<div class="full"><label for="sys">System</label><select id="sys"><option value="int">Interstate</option><option value="nhs">Non-Interstate NHS</option></select></div>
+<div><label for="len">Length (mi)</label><input id="len" type="number" step="0.1" min="0.1" value="2.0"></div>
+<div><label for="lanes">Through lanes (both dir.)</label><input id="lanes" type="number" min="2" value="6"></div>
+<div><label for="aadt">AADT</label><input id="aadt" type="number" min="0" value="62000"></div>
+<div><label for="tp">Trucks (%)</label><input id="tp" type="number" min="0" max="60" step="0.5" value="18"></div>
+<div><label for="surf">Surface</label><select id="surf"><option value="hma">Asphalt (HMA)</option><option value="comp">Composite (AC/PCC)</option><option value="jpcp">Jointed concrete (JPCP)</option><option value="crcp">CRCP</option></select></div>
+<div><label for="speed">Speed limit (mph)</label><input id="speed" type="number" min="25" max="85" step="5" value="70"></div>
+<div><label for="clim">Freeze-thaw</label><select id="clim"><option value="mild">Mild</option><option value="mod" selected>Moderate</option><option value="sev">Severe</option></select></div>
+<div><label for="drain">Drainage</label><select id="drain"><option value="good">Good</option><option value="fair" selected>Fair</option><option value="poor">Poor</option></select></div>
+<div><label for="iri">IRI (in/mi)</label><input id="iri" type="number" min="30" max="300" value="98"></div>
+<div><label for="crk">Cracking (%)</label><input id="crk" type="number" min="0" max="100" step="0.5" value="6"></div>
+<div><label for="rf" id="rflab">Rutting (in)</label><input id="rf" type="number" min="0" max="2" step="0.01" value="0.18"></div>
+<div><label for="eol">Keep section out of</label><select id="eol"><option value="any">Any metric Poor</option><option value="fhwa">FHWA overall Poor</option></select></div>
+<div><label for="mat">Marking material</label><select id="mat"><option value="paint">Waterborne paint</option><option value="thermo">Thermoplastic</option><option value="epoxy" selected>Epoxy</option><option value="tape">Preformed tape</option></select></div>
+<div><label for="rcur">Current R<sub>L</sub> (mcd/m²/lx)</label><input id="rcur" type="number" min="0" max="800" value="180"></div>
+<div><label for="rt">AV target R<sub>L</sub></label><input id="rt" type="number" min="50" max="400" step="10" value="150"></div>
+<div><label for="hz">Horizon (yr)</label><input id="hz" type="number" min="5" max="30" value="20"></div>
+<div><label for="disc">Discount rate (%)</label><input id="disc" type="number" min="0" max="10" step="0.5" value="3"></div>
+</div>
+<p class="note" id="rtnote"></p>
+</form>
+
+<section>
+<div class="kpis" id="kpis"></div>
+<div class="chart"><h3>FHWA overall rating by year</h3>
+<div class="strip2" id="rate"></div>
+<div class="leg"><span><i class="g0"></i>Good</span><span><i class="g1"></i>Fair</span><span><i class="g2"></i>Poor</span></div></div>
+<div class="chart"><h3>Roughness, IRI (in/mi)</h3><svg id="cI" role="img" aria-label="IRI over time"></svg></div>
+<div class="chart"><h3>Lane-line retroreflectivity, R<sub>L</sub> (mcd/m²/lx)</h3><svg id="cR" role="img" aria-label="Retroreflectivity over time"></svg></div>
+<p class="note">Dashed: no work. Solid: optimized plan. Dots mark treatments.</p>
+</section>
+</main>
+
+<style>
+.band{padding-block:28px;border-top:1px solid var(--line)}
+.band h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+.band h3{font-size:18px;margin:18px 0 8px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td input{min-width:80px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--zone);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+</style>
+<section class="band"><div class="wrap">
+<h2>Treatment and restriping schedule</h2>
+<table class="stack"><thead><tr><th>Year</th><th>Action</th><th>Why</th><th class="num">Cost</th></tr></thead><tbody id="plan"></tbody></table>
+<p class="note" id="cmp"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Network: Interstate and NHS lane-miles</h2>
+<p class="note">One section per line. Columns: id, system (int/nhs), length_mi, lanes, aadt, truck_pct, surface (hma/comp/jpcp/crcp), climate (mild/mod/sev), drainage (good/fair/poor), speed, iri, cracking_pct, rut_or_fault_in, marking (paint/thermo/epoxy/tape), current_RL. The rows below are sample data, not real routes.</p>
+<textarea id="csv" rows="8" spellcheck="false">id,system,length_mi,lanes,aadt,truck_pct,surface,climate,drainage,speed,iri,cracking_pct,rut_or_fault_in,marking,current_RL
+Interstate A MP 10-12,int,2.0,6,62000,18,hma,mod,fair,70,98,6,0.18,epoxy,180
+Interstate A MP 12-15,int,3.0,4,41000,24,jpcp,mod,poor,70,142,9,0.11,thermo,140
+Interstate B MP 0-4,int,4.0,4,28000,30,crcp,sev,fair,70,118,4,0,epoxy,210
+Interstate B MP 4-6,int,2.0,4,30000,28,comp,sev,good,70,163,17,0.31,paint,110
+US route C MP 20-23,nhs,3.0,4,18500,12,hma,mod,fair,55,121,11,0.24,thermo,160
+State route D MP 5-7,nhs,2.0,4,24000,9,jpcp,mild,good,55,88,2,0.05,thermo,230</textarea>
+<div class="row"><button id="run">Run network</button><button class="ghost" id="copy">Copy results as CSV</button><span class="note" id="cmsg"></span></div>
+<h3>Percent of lane-miles by FHWA rating</h3>
+<div class="scroll"><table><thead><tr><th>System</th><th>Scenario</th><th class="num">Year 0 Good / Poor</th><th class="num">Year 2 Good / Poor</th><th class="num">Year 4 Good / Poor</th><th>Interstate 5% Poor check</th></tr></thead><tbody id="sum"></tbody></table></div>
+<h3>Sections ranked by time to Poor</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Section</th><th>Now</th><th class="num">Yr to Poor (no work)</th><th>Driving metric</th><th class="num">Yr to R<sub>L</sub> target</th><th>Next action</th><th class="num">Plan spend (PV)</th><th class="num">Saves vs reactive</th></tr></thead><tbody id="net"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Treatment library</h2>
+<p class="note">Defaults are placeholders, not bid prices. Replace with your DOT's unit costs and calibrated effects. Cost is per lane-mile and includes new markings when the treatment removes them. "Rolls back" takes years off the section's effective age; repeats between rehabs get 60% of the previous effect, three at most.</p>
+<h3>Asphalt and composite</h3>
+<div class="scroll"><table><thead><tr><th>Treatment</th><th>IRI window</th><th>Max cracking %</th><th>Effect</th><th>Value</th><th class="num">$ / lane-mi</th></tr></thead><tbody id="libA"></tbody></table></div>
+<h3>Concrete (JPCP and CRCP)</h3>
+<div class="scroll"><table><thead><tr><th>Treatment</th><th>IRI window</th><th>Max cracking %</th><th>Effect</th><th>Value</th><th class="num">$ / lane-mi</th></tr></thead><tbody id="libC"></tbody></table></div>
+</div></section>
+
+<style>
+.meth{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.meth p{margin:6px 0;font-size:15px}
+.meth h3{font-size:18px}
+code{overflow-wrap:anywhere;background:var(--zone);padding:1px 5px;border-radius:4px;font-size:14px}
+</style>
+<section class="band"><div class="wrap">
+<h2>Method and limits</h2>
+<div class="meth">
+<div><h3>FHWA ratings</h3><p>Section ratings follow 23 CFR 490.313. IRI is Good under 95 and Poor over 170. Cracking is Poor over 20% (asphalt), 15% (JPCP) or 10% (CRCP). Rutting is Poor over 0.40 in, and faulting over 0.15 in. An asphalt or JPCP section is Good only when all three metrics are Good and Poor when two or more are Poor. CRCP uses IRI and cracking only. Network percentages are lane-mile weighted. Under 23 CFR 490.315, Poor Interstate lane-miles may not exceed 5.0% (10.0% in Alaska).</p></div>
+<div><h3>Deterioration</h3><p>IRI grows as <code>IRI₀·e^(r·A)</code>. Cracking follows <code>dC/dA = r_c·C + g₀</code>. Rutting and faulting grow linearly. A is effective age. Rates scale with trucks per lane, freeze-thaw, drainage and surface type. Rehab starts a new surface with its own rate multiplier; for example, reflective cracking makes a thin overlay age faster.</p></div>
+<div><h3>Markings</h3><p>Retroreflectivity decays as <code>R₀·e^(−k·t)</code>. MUTCD 11th Edition Sect. 3A.05 requires a method to keep longitudinal lines at 50 mcd/m²/lx or more at 35 mph and above, and recommends 100 at 70 mph and above. The tool uses whichever is higher: that value or your AV target. There is no federal machine-vision value.</p></div>
+<div><h3>Optimization and limits</h3><p>A dynamic program runs over surface generation, effective age, preservation count and R<sub>L</sub>. It keeps both constraints met at least present-value cost, and charges 60% of the rehab cost for any service life used up by the end of the horizon. Every coefficient is an uncalibrated default. Fit them to HPMS and LTPP data and to NTPEP marking decks before using results in a TAMP or for STIP programming.</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const LIB={
+ A:[{id:'cs',n:'Crack sealing',min:80,max:115,cmax:10,type:'delay',v:1.5,cost:6000,mk:false},
+    {id:'mic',n:'Micro-surfacing',min:85,max:140,cmax:15,type:'delay',v:4,cost:60000,mk:true},
+    {id:'thin',n:'Thin HMA overlay (1.5 in)',min:95,max:165,cmax:25,type:'reset',v:62,m:1.25,cost:170000,mk:true},
+    {id:'mo',n:'Mill and overlay (3 in)',min:100,max:999,cmax:100,type:'reset',v:55,m:1,cost:380000,mk:true,main:true},
+    {id:'rc',n:'Full-depth reconstruction',min:130,max:999,cmax:100,type:'reset',v:50,m:.75,cost:2600000,mk:true}],
+ C:[{id:'js',n:'Joint resealing',min:75,max:120,cmax:8,type:'delay',v:1,cost:15000,mk:false},
+    {id:'dg',n:'Diamond grinding',min:95,max:175,cmax:10,type:'delay',v:6,cost:95000,mk:true},
+    {id:'dbr',n:'Dowel bar retrofit + grind',min:105,max:200,cmax:15,type:'delay',v:9,cost:340000,mk:true},
+    {id:'uo',n:'Unbonded concrete overlay',min:115,max:999,cmax:100,type:'reset',v:55,m:.8,cost:1500000,mk:true,main:true},
+    {id:'cr',n:'Concrete reconstruction',min:130,max:999,cmax:100,type:'reset',v:50,m:.7,cost:3000000,mk:true}]};
+const MAT={paint:{n:'Waterborne paint',R0:275,k:.45,c:1500},thermo:{n:'Thermoplastic',R0:400,k:.18,c:6000},epoxy:{n:'Epoxy',R0:320,k:.15,c:5500},tape:{n:'Preformed tape',R0:500,k:.12,c:14000}};
+const F={mild:.85,mod:1,sev:1.2,good:.9,fair:1,poor:1.25};
+const SF={hma:{r:1,c:1,fam:'A'},comp:{r:.9,c:1.15,fam:'A'},jpcp:{r:.7,c:.5,fam:'C'},crcp:{r:.6,c:.35,fam:'C'}};
+const SNOW={mild:1,mod:1.1,sev:1.3};
+const CT={hma:[5,20],comp:[5,20],jpcp:[5,15],crcp:[5,10]};
+
+for(const fam of ['A','C'])$('lib'+fam).innerHTML=LIB[fam].map(t=>`<tr><td>${t.n}</td><td><div style="display:flex;gap:6px"><input id="mn_${t.id}" type="number" value="${t.min}" aria-label="${t.n} min IRI"><input id="mx_${t.id}" type="number" value="${t.max}" aria-label="${t.n} max IRI"></div></td><td><input id="cm_${t.id}" type="number" value="${t.cmax}" aria-label="${t.n} max cracking"></td><td>${t.type=='delay'?'Rolls back (yr)':'New surface, IRI'}${t.mk?'':' · keeps lines'}</td><td><input id="v_${t.id}" type="number" step="0.5" value="${t.v}" aria-label="${t.n} effect"></td><td><input id="c_${t.id}" type="number" step="1000" value="${t.cost}" aria-label="${t.n} cost"></td></tr>`).join('');
+const lib=fam=>LIB[fam].map(t=>({...t,min:+$('mn_'+t.id).value||0,max:+$('mx_'+t.id).value||999,cmax:+$('cm_'+t.id).value||100,v:+$('v_'+t.id).value||t.v,cost:+$('c_'+t.id).value||0}));
+const money=x=>x>=1e6?'$'+(x/1e6).toFixed(2)+'M':'$'+Math.round(x/1000)+'k';
+const yr=x=>x<=0?'now':x>=40?'40+':x.toFixed(1);
+const RN=['Good','Fair','Poor'];
+
+function model(s){
+ const sf=SF[s.surf]||SF.hma, tpl=s.aadt*s.tp/100/s.lanes, lpl=s.aadt/s.lanes;
+ const fT=.7+.3*Math.log10(1+tpl/20), env=F[s.clim]*F[s.drain];
+ const m=MAT[s.mat]||MAT.epoxy;
+ return {sf,r:.045*fT*sf.r*env, rc:.1*fT*sf.c*env, g0:sf.fam=='C'?.15:.4, gr:.012*fT, gf:.004*fT*F[s.drain],
+  k:m.k*(.7+.25*Math.log10(1+lpl/500))*SNOW[s.clim], m, lm:s.len*s.lanes,
+  rt:Math.max(s.rt,s.speed>=70?100:s.speed>=35?50:0)};
+}
+// condition of generation g at effective age A
+function makeCond(s,M,T){
+ const x=s.surf=='jpcp'?'f':s.surf=='crcp'?'':'r', ct=CT[s.surf];
+ const gens=[{I0:s.iri,C0:s.crk,X0:s.rf,mul:1},...T.filter(t=>t.type=='reset').map(t=>({I0:t.v,C0:0,X0:x=='f'?.02:.05,mul:t.m,t}))];
+ const cond=(g,A)=>{const G=gens[g],q=G.mul,a=g?Math.max(0,A):A;
+  const I=G.I0*Math.exp(M.r*q*a), rc=M.rc*q, C=Math.min(100,Math.max(0,(G.C0+M.g0/rc)*Math.exp(rc*a)-M.g0/rc));
+  const X=x?Math.max(0,G.X0+(x=='f'?M.gf:M.gr)*q*a):0; return {I,C,X}};
+ const rate=({I,C,X})=>{const ri=I<95?0:I<=170?1:2, rcx=C<ct[0]?0:C<=ct[1]?1:2;
+  if(!x){const o=ri==0&&rcx==0?0:ri==2&&rcx==2?2:1;return {o,w:[ri,rcx]}}
+  const rx=x=='f'?(X<.1?0:X<=.15?1:2):(X<.2?0:X<=.4?1:2), w=[ri,rcx,rx];
+  const o=w.every(v=>v==0)?0:w.filter(v=>v==2).length>=2?2:1;return {o,w}};
+ const frac=({I,C,X})=>{let f=Math.max((I-55)/(170-55),C/ct[1]);if(x)f=Math.max(f,X/(x=='f'?.15:.4));return Math.min(1,Math.max(0,f))};
+ return {gens,cond,rate,frac,x};
+}
+const metName=(x,i)=>['IRI','Cracking',x=='f'?'Faulting':'Rutting'][i];
+
+function solve(s){
+ const M=model(s), T=lib(M.sf.fam), CD=makeCond(s,M,T), {gens,cond,rate,frac}=CD;
+ const H=s.hz,d=1/(1+s.disc/100),NP=4,G=gens.length;
+ const Amin=-10,dA=.5,nA=101,dR=10,nR=Math.ceil(Math.max(M.m.R0,s.rcur)/dR)+2;
+ const main=T.find(t=>t.main), mc=M.m.c*M.lm, eK=Math.exp(-M.k), BIG=1e12, rt=M.rt;
+ const bad=(r)=>s.eol=='fhwa'?r.o==2:r.w.includes(2);
+ // precompute tables
+ const nG=G*nA, tI=new Float64Array(nG),tC=new Float64Array(nG),tBad=new Uint8Array(nG),tFr=new Float64Array(nG);
+ for(let g=0;g<G;g++)for(let a=0;a<nA;a++){const c=cond(g,Amin+a*dA),k=g*nA+a;tI[k]=c.I;tC[k]=c.C;tBad[k]=bad(rate(c))?1:0;tFr[k]=frac(c)}
+ const ai=A=>Math.min(nA-1,Math.max(0,Math.round((A-Amin)/dA)));
+ const resets=T.map((t,i)=>t.type=='reset'?1+T.slice(0,i).filter(u=>u.type=='reset').length:0);
+ const acts=[-1,...T.keys()];
+ const term=(k,R)=>.6*main.cost*M.lm*tFr[k]+mc*Math.min(1,Math.max(0,(M.m.R0-R)/(M.m.R0-rt)));
+ // transition on grid indices
+ const tr=(g,a,n,R,p,re)=>{let g1=g,a1=a,n1=n,c=0,cov=false;
+  if(p>=0){const t=T[p];
+   if(t.type=='delay'){const A=Amin+a*dA-t.v*Math.pow(.6,n);a1=ai(g?Math.max(0,A):A);n1=n+1}
+   else{g1=resets[p];a1=ai(0);n1=0}
+   c+=t.cost*M.lm;if(t.mk){cov=true}}
+  let R1=cov||re?M.m.R0:R;if(re&&!cov)c+=mc;
+  const a2=a1+2,R2=R1*eK;
+  if(a2>=nA||tBad[g1*nA+a2]||R2<rt)c+=BIG;
+  return [g1,Math.min(a2,nA-1),n1,R2,c]};
+ const elig=(g,a,n,p)=>{if(p<0)return true;const t=T[p],k=g*nA+a;return tI[k]>=t.min&&tI[k]<=t.max&&tC[k]<=t.cmax&&(t.type!='delay'||n<NP-1)};
+ const S=G*nA*NP*nR, ix=(g,a,n,R)=>((g*nA+a)*NP+n)*nR+Math.min(nR-1,Math.max(0,Math.round(R/dR)));
+ let N=new Float64Array(S);
+ for(let g=0;g<G;g++)for(let a=0;a<nA;a++)for(let n=0;n<NP;n++)for(let b=0;b<nR;b++)N[((g*nA+a)*NP+n)*nR+b]=term(g*nA+a,b*dR);
+ const V=[];V[H]=N;
+ // marking lookups that do not depend on pavement state
+ const rDec=new Int32Array(nR),rBad=new Uint8Array(nR);
+ for(let b=0;b<nR;b++){const R2=b*dR*eK;rDec[b]=Math.min(nR-1,Math.round(R2/dR));rBad[b]=R2<rt?1:0}
+ const R0d=M.m.R0*eK,r0i=Math.min(nR-1,Math.round(R0d/dR)),r0bad=R0d<rt?1:0;
+ // pavement transitions per (g,a,n): list of [p,base index of next state, cost, bad, covers]
+ const PT=[];
+ for(let g=0;g<G;g++)for(let a=0;a<nA;a++)for(let n=0;n<NP;n++){const L=[];
+  for(const p of acts){if(!elig(g,a,n,p))continue;
+   const o=tr(g,a,n,M.m.R0*2,p,0);// R value irrelevant here, used only for pavement part
+   const c=p>=0?T[p].cost*M.lm:0, pbad=o[4]>=BIG/2?1:0;
+   L.push([((o[0]*nA+o[1])*NP+o[2])*nR,c,pbad,p>=0&&T[p].mk?1:0])}
+  PT.push(L)}
+ for(let t=H-1;t>=0;t--){const v=new Float64Array(S);let q=0;
+  for(let si=0;si<G*nA*NP;si++){const L=PT[si],off=si*nR;
+   for(let b=0;b<nR;b++){let best=Infinity;
+    for(let j=0;j<L.length;j++){const e=L[j];
+     if(e[3]){const x=e[1]+(e[2]||r0bad?BIG:0)+d*N[e[0]+r0i];if(x<best)best=x;continue}
+     let x=e[1]+(e[2]||rBad[b]?BIG:0)+d*N[e[0]+rDec[b]];if(x<best)best=x;
+     x=e[1]+mc+(e[2]||r0bad?BIG:0)+d*N[e[0]+r0i];if(x<best)best=x}
+    v[off+b]=best}}
+  V[t]=N=v}
+ // forward pass
+ let g=0,a=ai(0),n=0,R=s.rcur,pv=0;const plan=[],path=[],rates=[];
+ const snap=(t,act)=>{const k=g*nA+a,c={I:tI[k],C:tC[k]};path.push({t,I:c.I,R,act});};
+ snap(0);rates.push(rate(cond(g,Amin+a*dA)).o);
+ for(let t=0;t<H;t++){let best=Infinity,ch=null;
+  for(const p of acts){if(!elig(g,a,n,p))continue;
+   for(const re of [0,1]){if(re&&p>=0&&T[p].mk)continue;
+    const o=tr(g,a,n,R,p,re),x=o[4]+d*V[t+1][ix(o[0],o[1],o[2],o[3])];if(x<best-1e-6){best=x;ch={p,re,o}}}}
+  const cost=ch.o[4]%BIG,k=g*nA+a;
+  if(ch.p>=0||ch.re){const tt=ch.p>=0?T[ch.p]:null;
+   const why=tt?`IRI ${Math.round(tI[k])}, cracking ${tC[k].toFixed(0)}%`+(tt.type=='delay'?', inside preservation window':', rehab is cheaper than waiting')+(tt.mk?'; restripes in same contract':''):`R_L would fall below ${rt}`;
+   plan.push({t,a:tt?tt.n+(ch.re?' + restripe':''):'Restripe ('+M.m.n.toLowerCase()+')',why,cost});
+   const R1=(ch.re||(tt&&tt.mk))?M.m.R0:R;const k1=(ch.o[0])*nA+Math.max(0,ch.o[1]-2);path.push({t,I:tI[k1],R:R1,act:1})}
+  pv+=cost*Math.pow(d,t);
+  [g,a,n,R]=ch.o;snap(t+1);rates.push(rate(cond(g,Amin+a*dA)).o)}
+ const spend=pv;pv+=term(g*nA+a,R)*Math.pow(d,H);
+ // reactive: main rehab when next year goes bad, restripe when lines fail
+ let gb=0,ab=ai(0),Rb=s.rcur,rv=0;const mi=T.indexOf(main);
+ for(let t=0;t<H;t++){let c=0;
+  if(ab+2>=nA||tBad[gb*nA+ab+2]){gb=resets[mi];ab=ai(0);Rb=M.m.R0;c+=main.cost*M.lm}
+  if(Rb*eK<rt){Rb=M.m.R0;c+=mc}
+  rv+=c*Math.pow(d,t);ab=Math.min(nA-1,ab+2);Rb*=eK}
+ const rspend=rv;rv+=term(gb*nA+ab,Rb)*Math.pow(d,H);
+ // no-work curves
+ const base=[],brates=[];for(let t=0;t<=H;t++){const c=cond(0,t);base.push({t,I:c.I,R:s.rcur*Math.exp(-M.k*t)});brates.push(rate(c).o)}
+ let yP=40,drv='';for(let t=0;t<=40;t+=.1){const r=rate(cond(0,t));if(bad(r)){yP=t;drv=r.w.map((v,i)=>v==2?metName(CD.x,i):'').filter(Boolean).join(' + ');break}}
+ return {M,rt,pv,rv,spend,rspend,plan,path,base,rates,brates,yP,drv,now:rate(cond(0,0)).o,
+  yR:s.rcur<=rt?0:Math.log(s.rcur/rt)/M.k};
+}
+
+function read(){return{sys:$('sys').value,len:+$('len').value||1,lanes:+$('lanes').value||2,aadt:+$('aadt').value||0,tp:+$('tp').value||0,surf:$('surf').value,clim:$('clim').value,drain:$('drain').value,speed:+$('speed').value||70,iri:+$('iri').value||60,crk:+$('crk').value||0,rf:+$('rf').value||0,eol:$('eol').value,mat:$('mat').value,rcur:+$('rcur').value||0,rt:+$('rt').value||50,hz:Math.min(30,Math.max(5,+$('hz').value||20)),disc:+$('disc').value||0}}
+
+let last=null;
+function draw(svg,key,lims){
+ if(!last)return;
+ const W=svg.clientWidth||600,Hh=200,p={l:44,r:10,t:10,b:26},H=last.s.hz;
+ const all=[...last.o.base,...last.o.path].map(q=>q[key]).concat(lims.map(l=>l.v));
+ const ymax=Math.max(...all)*1.08;
+ const X=t=>p.l+(W-p.l-p.r)*t/H,Y=v=>Hh-p.b-(Hh-p.t-p.b)*Math.min(v,ymax)/ymax;
+ const ln=pts=>pts.map((q,i)=>(i?'L':'M')+X(q.t).toFixed(1)+' '+Y(q[key]).toFixed(1)).join('');
+ let g='';
+ for(let i=0;i<=4;i++){const v=ymax*i/4;g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${p.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${Math.round(v)}</text>`}
+ for(let t=0;t<=H;t+=H>20?5:2)g+=`<text x="${X(t)}" y="${Hh-6}" text-anchor="middle" font-size="12" fill="var(--mut)">${t}</text>`;
+ for(const l of lims)g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="var(--warn)" stroke-dasharray="2 4"/><text x="${W-p.r}" y="${Y(l.v)-5}" text-anchor="end" font-size="12" fill="var(--warn)">${l.t}</text>`;
+ g+=`<path d="${ln(last.o.base)}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+ g+=`<path d="${ln(last.o.path)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ g+=last.o.path.filter(q=>q.act).map(q=>`<circle cx="${X(q.t)}" cy="${Y(q[key])}" r="4.5" fill="var(--acc)"/>`).join('');
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
+}
+const drawAll=()=>{if(!last)return;draw($('cI'),'I',[{v:95,t:'Good < 95'},{v:170,t:'Poor > 170'}]);draw($('cR'),'R',[{v:last.o.rt,t:'Target '+last.o.rt}])};
+const ro=new ResizeObserver(drawAll);ro.observe($('cI'));
+
+function run(){
+ const s=read();
+ $('rflab').textContent=s.surf=='jpcp'?'Faulting (in)':s.surf=='crcp'?'Not used for CRCP':'Rutting (in)';
+ const o=solve(s);last={s,o};
+ const sav=o.rv>0?(1-o.pv/o.rv)*100:0,nx=o.plan[0];
+ $('kpis').innerHTML=[
+  {b:RN[o.now],s:'FHWA rating today',c:o.now==2?'bad':''},
+  {b:yr(o.yP)+' yr',s:'to Poor with no work'+(o.drv?' ('+o.drv+')':''),c:o.yP<4?'bad':''},
+  {b:yr(o.yR)+' yr',s:'until lane lines drop below '+o.rt,c:o.yR<2?'bad':''},
+  {b:money(o.spend),s:`${s.hz}-yr spend (PV); life-cycle cost ${sav>0?sav.toFixed(0)+'% below':'equal to'} reactive`,c:'hot'}]
+  .map(k=>`<div class="kpi ${k.c}"><b>${k.b}</b><span>${k.s}</span></div>`).join('');
+ const cells=a=>`<div class="cells">${a.map((v,i)=>`<i class="g${v}" title="Year ${i}: ${RN[v]}"></i>`).join('')}</div>`;
+ $('rate').innerHTML=`<span>No work</span>${cells(o.brates)}<span>Plan</span>${cells(o.rates)}`;
+ $('plan').innerHTML=o.plan.length?o.plan.map(p=>`<tr><td>${p.t}</td><td><span class="tag">${p.a}</span></td><td>${p.why}</td><td class="num">${money(p.cost)}</td></tr>`).join(''):'<tr><td colspan="4">No treatment needed within the horizon.</td></tr>';
+ $('cmp').textContent=`Reactive schedule (${s.surf=='jpcp'||s.surf=='crcp'?'unbonded overlay':'mill and overlay'} just before Poor, restripe only when lines fail): spends ${money(o.rspend)}, life-cycle cost ${money(o.rv)}. Optimized: spends ${money(o.spend)}, life-cycle cost ${money(o.pv)}. Life-cycle cost adds 60% of the rehab cost for the service life used up by the end of the horizon, so neither plan can look cheap by leaving a worn-out road behind. All values are present value. r = ${o.M.r.toFixed(3)}/yr, k = ${o.M.k.toFixed(3)}/yr.`;
+ $('rtnote').textContent=`Marking target used: ${o.rt} mcd/m²/lx (higher of your AV target and the MUTCD value for ${s.speed} mph).`;
+ drawAll();
+}
+let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(run,200)};
+document.addEventListener('input',e=>{if(e.target.closest('#seg')||e.target.closest('#libA')||e.target.closest('#libC'))later()});
+document.addEventListener('change',e=>{if(e.target.closest('#seg'))later()});
+
+let rows=[];
+async function net(){
+ const lines=$('csv').value.trim().split(/\r?\n/).filter(Boolean);
+ const st=lines[0].toLowerCase().startsWith('id')?1:0,g=read(),body=lines.slice(st);
+ rows=[];$('run').disabled=true;
+ for(let i=0;i<body.length;i++){
+  $('cmsg').textContent=`Solving section ${i+1} of ${body.length}...`;await new Promise(r=>setTimeout(r,0));
+  const c=body[i].split(',').map(x=>x.trim());if(c.length<15)continue;
+  const s={sys:c[1]=='nhs'?'nhs':'int',len:+c[2]||1,lanes:+c[3]||2,aadt:+c[4]||0,tp:+c[5]||0,surf:SF[c[6]]?c[6]:'hma',clim:SNOW[c[7]]?c[7]:'mod',drain:F[c[8]]?c[8]:'fair',speed:+c[9]||70,iri:+c[10]||60,crk:+c[11]||0,rf:+c[12]||0,mat:MAT[c[13]]?c[13]:'epoxy',rcur:+c[14]||0,eol:g.eol,rt:g.rt,hz:g.hz,disc:g.disc};
+  const o=solve(s),nx=o.plan[0];
+  rows.push({id:c[0],sys:s.sys,lm:s.len*s.lanes,now:o.now,yP:o.yP,drv:o.drv||'none',yR:o.yR,next:nx?`Yr ${nx.t}: ${nx.a}`:'None',pv:o.spend,sav:o.rv>0?(1-o.pv/o.rv)*100:0,rates:o.rates,brates:o.brates})}
+ $('run').disabled=false;$('cmsg').textContent=rows.length?'':'No valid rows. Each line needs 15 columns.';
+ rows.sort((a,b)=>Math.min(a.yP,a.yR)-Math.min(b.yP,b.yR));
+ const tb=$('net');tb.textContent='';
+ for(const r of rows){const tr=document.createElement('tr');
+  for(const [v,n] of [[r.id],[RN[r.now]],[yr(r.yP),1],[r.drv],[yr(r.yR),1],[r.next],[money(r.pv),1],[r.sav.toFixed(0)+'%',1]]){const td=document.createElement('td');td.textContent=v;if(n)td.className='num';tr.appendChild(td)}
+  tb.appendChild(tr)}
+ const sm=$('sum');sm.textContent='';
+ for(const sys of ['int','nhs']){const R=rows.filter(r=>r.sys==sys);if(!R.length)continue;const tot=R.reduce((a,r)=>a+r.lm,0);
+  for(const [lab,key] of [['No work','brates'],['Optimized plan','rates']]){
+   const pct=(y,v)=>(R.filter(r=>r[key][Math.min(y,r[key].length-1)]==v).reduce((a,r)=>a+r.lm,0)/tot*100);
+   const tr=document.createElement('tr'),poor4=Math.max(pct(0,2),pct(2,2),pct(4,2));
+   const cells=[sys=='int'?'Interstate':'Non-Interstate NHS',lab,...[0,2,4].map(y=>pct(y,0).toFixed(1)+'% / '+pct(y,2).toFixed(1)+'%'),sys=='int'?(poor4>5?'Exceeds 5% in years 0-4':'Within 5%'):'Not applicable'];
+   cells.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i>=2&&i<=4)td.className='num';if(i==5&&poor4>5&&sys=='int')td.style.color='var(--warn)';tr.appendChild(td)});
+   sm.appendChild(tr)}}
+}
+$('run').addEventListener('click',net);
+$('copy').addEventListener('click',async()=>{
+ if(!rows.length)await net();
+ const t='id,system,lane_miles,rating_now,years_to_poor,driving_metric,years_to_marking_target,next_action,plan_pv_usd,savings_pct\n'+rows.map(r=>[r.id,r.sys,r.lm.toFixed(1),RN[r.now],r.yP.toFixed(1),r.drv,r.yR.toFixed(1),'"'+r.next+'"',Math.round(r.pv),r.sav.toFixed(1)].join(',')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copied.'}catch(e){$('cmsg').textContent='Copy was blocked by the browser.'}
+});
+addEventListener('claude:export',e=>e.detail.setRows('#net',rows.map(r=>({Section:r.id,Now:RN[r.now],'Yr to Poor':yr(r.yP),'Driving metric':r.drv,'Yr to RL target':yr(r.yR),'Next action':r.next,'Plan spend (PV)':money(r.pv),'Saves vs reactive':r.sav.toFixed(0)+'%'}))));
+run();net();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+id,system,length_mi,lanes,aadt,truck_pct,surface,climate,drainage,speed,iri,cracking_pct,rut_or_fault_in,marking,current_RL
+Interstate A MP 10-12,int,2.0,6,62000,18,hma,mod,fair,70,98,6,0.18,epoxy,180
+Interstate A MP 12-15,int,3.0,4,41000,24,jpcp,mod,poor,70,142,9,0.11,thermo,140
+Interstate B MP 0-4,int,4.0,4,28000,30,crcp,sev,fair,70,118,4,0,epoxy,210
+Interstate B MP 4-6,int,2.0,4,30000,28,comp,sev,good,70,163,17,0.31,paint,110
+US route C MP 20-23,nhs,3.0,4,18500,12,hma,mod,fair,55,121,11,0.24,thermo,160
+State route D MP 5-7,nhs,2.0,4,24000,9,jpcp,mild,good,55,88,2,0.05,thermo,230

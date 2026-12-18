@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.saifullahmahmud.roadwayplanner'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.saifullahmahmud.roadwayplanner'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signs with the debug key unless a release keystore is configured (see README).
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The app shows the same page as the web and desktop versions: copy it in before every build.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from "${rootDir}/../web/index.html"
+    into "${projectDir}/src/main/assets"
+}
+tasks.named('preBuild') { dependsOn copyWeb }
